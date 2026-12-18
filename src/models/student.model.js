@@ -19,6 +19,8 @@ const StudentSchema = new Schema(
       type: String,
       required: true,
     },
+    isActive: Boolean,
+    isDeleted: Boolean,
   },
   {
     timestamps: true,

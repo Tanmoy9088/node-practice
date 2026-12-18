@@ -133,7 +133,7 @@ const Student = require("../models/student.model");
 class StudentController {
   async createStudent(req, res) {
     try {
-      const { name, email, phone, city } = req.body;
+      const { name, email, phone, city, isActive, isDeleted } = req.body;
       if (!name || !email || !phone || !city) {
         return res.status(404).json({
           status: false,
@@ -145,6 +145,8 @@ class StudentController {
         email,
         phone,
         city,
+        isActive,
+        isDeleted,
       });
 
       const data = await studentData.save();
@@ -164,7 +166,8 @@ class StudentController {
   }
   async getStudent(req, res) {
     try {
-      const getData = await Student.find();
+      const getData = await Student.find({isDeleted:false});
+      // const getData = Data.filter((data) => data.isDeleted === false);
       if (getData) {
         return res.status(200).json({
           status: true,
@@ -180,5 +183,190 @@ class StudentController {
       });
     }
   }
+  async getStudentActive(req, res) {
+    try {
+      const Data = await Student.find();
+      const getData = Data.filter((data) => data.isActive === true);
+      if (getData) {
+        return res.status(200).json({
+          status: true,
+          message: "student data fetch successfully",
+          total: getData.length,
+          data: getData,
+        });
+      }
+    } catch (error) {
+      return res.status(500).json({
+        status: true,
+        message: error.message,
+      });
+    }
+  }
+  async getStudentById(req, res) {
+    try {
+      const id = req.params.id;
+      //console.log(id)
+
+      const getDataById = await Student.findById(id);
+
+      if (!getDataById) {
+        return res.status(404).json({
+          status: false,
+          message: "Data not found",
+        });
+      } else {
+        return res.status(200).json({
+          status: true,
+          message: "Student get successfully",
+          data: getDataById,
+        });
+      }
+    } catch (error) {
+      return res.status(500).json({
+        status: true,
+        message: error.message,
+      });
+    }
+  }
+  async updateStudentById(req, res) {
+    try {
+      const id = req.params.id;
+      const { name, email, phone, city, isActive, isDeleted } = req.body;
+
+      const updateData = await Student.findByIdAndUpdate(
+        id,
+        {
+          name,
+          email,
+          phone,
+          city,
+          isActive,
+          isDeleted,
+        },
+        { new: true },
+      );
+
+      if (!updateData) {
+        return res.status(404).json({
+          status: false,
+          message: "Data not found",
+        });
+      } else {
+        return res.status(200).json({
+          status: true,
+          message: "Student update successfully",
+        });
+      }
+    } catch (error) {
+      return res.status(500).json({
+        status: true,
+        message: error.message,
+      });
+    }
+  }
+
+  async deleteStudentById(req, res) {
+    try {
+      const id = req.params.id;
+      await Student.findByIdAndDelete(id);
+
+      return res.status(200).json({
+        status: true,
+        message: "Student delete successfully",
+      });
+    } catch (error) {
+      return res.status(500).json({
+        status: true,
+        message: error.message,
+      });
+    }
+  }
+  async softDeleteStudentById(req, res) {
+    try {
+      const { id } = req.params;
+
+      const updatedData = await Student.findByIdAndUpdate(
+        id,
+        { isDeleted },
+        { new: true },
+      );
+
+      if (!updatedData) {
+        return res.status(404).json({
+          status: false,
+          message: "Student not found",
+        });
+      }
+
+      return res.status(200).json({
+        status: true,
+        message: "Student moved to trash successfully",
+        data: updatedData,
+      });
+    } catch (error) {
+      return res.status(500).json({
+        status: false,
+        message: error.message,
+      });
+    }
+  }
+  async toggleActive(req, res) {
+    try {
+      const { id } = req.params;
+      const student = await Student.findById(id);
+      if (!student) {
+        return res.status(404).json({
+          status: false,
+          message: "student not found",
+        });
+      }
+
+      student.isActive = !student.isActive;
+      await student.save();
+      return res.status(200).json({
+        status: true,
+        message: student.isActive
+          ? "Student activated successfully"
+          : "Student deactivated successfully",
+        data: student,
+      });
+    } catch (error) {
+      return res.status(500).json({
+        status: false,
+        message: error.message,
+      });
+    }
+  }
+  async searchStudentByName(req,res){
+    try {
+    const { query } = req.params;
+
+    const studentSearch = await Student.find({
+      name: { $regex: query, $options: "i" },
+      isDeleted: false
+    });
+
+    if (studentSearch.length === 0) {
+      return res.status(404).json({
+        status: false,
+        message: "Student not found"
+      });
+    }
+
+    return res.status(200).json({
+      status: true,
+      message: "Students fetched successfully",
+      total: studentSearch.length,
+      data: studentSearch
+    });
+
+  } catch (error) {
+    return res.status(500).json({
+      status: false,
+      message: error.message
+    });
+  }
+}
+  
 }
 module.exports = new StudentController();
